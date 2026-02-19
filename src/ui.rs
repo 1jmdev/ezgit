@@ -12,6 +12,7 @@ pub fn draw(f: &mut Frame, app: &mut App) {
         .constraints([Constraint::Percentage(80), Constraint::Percentage(20)])
         .split(f.area());
 
+    app.diff_rect = cols[0];
     draw_diff(f, cols[0], app);
     app.sidebar_rect = cols[1];
     draw_sidebar(f, cols[1], app);
@@ -30,11 +31,7 @@ fn draw_diff(f: &mut Frame, area: Rect, app: &App) {
 }
 
 fn draw_sidebar(f: &mut Frame, area: Rect, app: &mut App) {
-    let rows = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([Constraint::Percentage(65), Constraint::Percentage(35)])
-        .split(area);
-    app.files_rect = rows[0];
+    app.files_rect = area;
 
     let files: Vec<ListItem> = app
         .files
@@ -55,13 +52,7 @@ fn draw_sidebar(f: &mut Frame, area: Rect, app: &mut App) {
     if !app.files.is_empty() {
         state.select(Some(app.selected));
     }
-    f.render_stateful_widget(list, rows[0], &mut state);
-
-    let hunks: Vec<ListItem> = app.hunks.iter().map(|h| ListItem::new(h.clone())).collect();
-    let hunk_list = List::new(hunks)
-        .block(Block::default().borders(Borders::ALL).title("Hunks @@"))
-        .style(Style::default().fg(Color::Cyan));
-    f.render_widget(hunk_list, rows[1]);
+    f.render_stateful_widget(list, area, &mut state);
 }
 
 fn draw_commit_overlay(f: &mut Frame, app: &App) {

@@ -39,16 +39,17 @@ impl App {
                     let idx = y.saturating_sub(self.files_rect.y + 1) as usize;
                     if idx < self.files.len() {
                         self.selected = idx;
+                        self.jump_to_first_change = true;
                         self.load_diff()?;
                     }
                 }
             }
         }
 
-        if matches!(kind, MouseEventKind::ScrollDown) {
-            self.diff_scroll = self.diff_scroll.saturating_add(2);
+        if matches!(kind, MouseEventKind::ScrollDown) && self.in_diff_rect(x, y) {
+            self.diff_scroll = (self.diff_scroll.saturating_add(2)).min(self.max_diff_scroll());
         }
-        if matches!(kind, MouseEventKind::ScrollUp) {
+        if matches!(kind, MouseEventKind::ScrollUp) && self.in_diff_rect(x, y) {
             self.diff_scroll = self.diff_scroll.saturating_sub(2);
         }
         Ok(false)
@@ -57,6 +58,7 @@ impl App {
     fn select_next(&mut self) -> Result<bool> {
         if self.selected + 1 < self.files.len() {
             self.selected += 1;
+            self.jump_to_first_change = true;
             self.load_diff()?;
         }
         Ok(false)
@@ -65,9 +67,22 @@ impl App {
     fn select_prev(&mut self) -> Result<bool> {
         if self.selected > 0 {
             self.selected -= 1;
+            self.jump_to_first_change = true;
             self.load_diff()?;
         }
         Ok(false)
+    }
+
+    fn in_diff_rect(&self, x: u16, y: u16) -> bool {
+        x > self.diff_rect.x
+            && x < self.diff_rect.x + self.diff_rect.width
+            && y > self.diff_rect.y
+            && y < self.diff_rect.y + self.diff_rect.height
+    }
+
+    fn max_diff_scroll(&self) -> usize {
+        let visible = self.diff_rect.height.saturating_sub(2) as usize;
+        self.diff_lines.len().saturating_sub(visible)
     }
 
     fn handle_commit_input(&mut self, ev: Event) -> Result<bool> {

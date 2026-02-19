@@ -23,6 +23,10 @@ impl Highlighter {
     }
 
     pub fn line_for(&self, path: &str, content: &str) -> Line<'static> {
+        self.line_for_bg(path, content, Color::Reset)
+    }
+
+    pub fn line_for_bg(&self, path: &str, content: &str, bg: Color) -> Line<'static> {
         if content.is_empty() {
             return Line::raw(String::new());
         }
@@ -39,20 +43,22 @@ impl Highlighter {
         for seg in LinesWithEndings::from(content) {
             if let Ok(ranges) = h.highlight_line(seg, &self.ps) {
                 for (style, text) in ranges {
-                    spans.push(Span::styled(text.to_string(), to_tui(style)));
+                    spans.push(Span::styled(text.to_string(), to_tui_bg(style, bg)));
                 }
             } else {
-                spans.push(Span::raw(seg.to_string()));
+                spans.push(Span::styled(seg.to_string(), Style::default().bg(bg)));
             }
         }
         Line::from(spans)
     }
 }
 
-fn to_tui(style: SynStyle) -> Style {
-    Style::default().fg(Color::Rgb(
-        style.foreground.r,
-        style.foreground.g,
-        style.foreground.b,
-    ))
+fn to_tui_bg(style: SynStyle, bg: Color) -> Style {
+    Style::default()
+        .fg(Color::Rgb(
+            style.foreground.r,
+            style.foreground.g,
+            style.foreground.b,
+        ))
+        .bg(bg)
 }

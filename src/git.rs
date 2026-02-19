@@ -21,6 +21,8 @@ pub enum DiffKind {
 pub struct DiffLine {
     pub kind: DiffKind,
     pub text: String,
+    pub old_lineno: Option<u32>,
+    pub new_lineno: Option<u32>,
 }
 
 pub struct GitRepo {
@@ -79,7 +81,7 @@ impl GitRepo {
 
     pub fn file_diff(&self, path: &str) -> Result<Vec<DiffLine>> {
         let mut opts = DiffOptions::new();
-        opts.pathspec(path).context_lines(3);
+        opts.pathspec(path).context_lines(100_000);
 
         let mut lines = Vec::new();
         let head_tree = self
@@ -108,6 +110,8 @@ impl GitRepo {
                 text: String::from_utf8_lossy(line.content())
                     .trim_end()
                     .to_string(),
+                old_lineno: line.old_lineno(),
+                new_lineno: line.new_lineno(),
             });
             true
         })?;
