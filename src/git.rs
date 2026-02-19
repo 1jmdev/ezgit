@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::{PathBuf};
 
 use anyhow::{Context, Result};
 use git2::{DiffFormat, DiffOptions, ObjectType, Repository, Signature, Status, StatusOptions};
@@ -67,18 +67,6 @@ impl GitRepo {
         Ok(files)
     }
 
-    pub fn stage(&self, path: &str) -> Result<()> {
-        let mut index = self.repo.index()?;
-        index.add_path(Path::new(path))?;
-        index.write()?;
-        Ok(())
-    }
-
-    pub fn unstage(&self, path: &str) -> Result<()> {
-        self.repo.reset_default(None, [Path::new(path)])?;
-        Ok(())
-    }
-
     pub fn file_diff(&self, path: &str) -> Result<Vec<DiffLine>> {
         let mut opts = DiffOptions::new();
         opts.pathspec(path).context_lines(100_000);
@@ -117,13 +105,6 @@ impl GitRepo {
         })?;
 
         Ok(lines)
-    }
-
-    pub fn discard(&self, path: &str) -> Result<()> {
-        let mut checkout = git2::build::CheckoutBuilder::new();
-        checkout.force().path(path);
-        self.repo.checkout_head(Some(&mut checkout))?;
-        Ok(())
     }
 
     pub fn commit_all_staged(&self, message: &str) -> Result<()> {

@@ -12,19 +12,6 @@ impl App {
         match ev {
             Event::Key(k) if matches!(k.code, KeyCode::Char('q')) => Ok(true),
             Event::Key(k) if matches!(k.code, KeyCode::Char('r')) => self.refresh().map(|_| false),
-            Event::Key(k) if matches!(k.code, KeyCode::Char('s')) => {
-                self.stage_selected().map(|_| false)
-            }
-            Event::Key(k) if matches!(k.code, KeyCode::Char('u')) => {
-                self.unstage_selected().map(|_| false)
-            }
-            Event::Key(k) if matches!(k.code, KeyCode::Char('d')) => {
-                self.discard_selected().map(|_| false)
-            }
-            Event::Key(k) if matches!(k.code, KeyCode::Char('c')) => {
-                self.open_commit_input();
-                Ok(false)
-            }
             Event::Key(k) if matches!(k.code, KeyCode::Down) => self.select_next(),
             Event::Key(k) if matches!(k.code, KeyCode::Up) => self.select_prev(),
             Event::Mouse(m) => self.handle_mouse(m.kind, m.column, m.row),
