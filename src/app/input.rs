@@ -1,7 +1,7 @@
 use anyhow::Result;
 use crossterm::event::{Event, KeyCode, MouseEventKind};
 
-use super::{Action, App, Mode};
+use super::{App, Mode};
 
 impl App {
     pub(super) fn handle_event(&mut self, ev: Event) -> Result<bool> {
@@ -34,14 +34,9 @@ impl App {
 
     fn handle_mouse(&mut self, kind: MouseEventKind, x: u16, y: u16) -> Result<bool> {
         if matches!(kind, MouseEventKind::Down(_)) {
-            for (action, hit) in self.toolbar_hits.clone() {
-                if x >= hit.x && x < hit.x + hit.width && y == hit.y {
-                    return self.apply_action(action);
-                }
-            }
-            if x > self.status_rect.x && x < self.status_rect.x + self.status_rect.width {
-                if y > self.status_rect.y && y < self.status_rect.y + self.status_rect.height {
-                    let idx = y.saturating_sub(self.status_rect.y + 1) as usize;
+            if x > self.sidebar_rect.x && x < self.sidebar_rect.x + self.sidebar_rect.width {
+                if y > self.sidebar_rect.y && y < self.sidebar_rect.y + self.sidebar_rect.height {
+                    let idx = y.saturating_sub(self.sidebar_rect.y + 2) as usize;
                     if idx < self.files.len() {
                         self.selected = idx;
                         self.load_diff()?;
@@ -57,20 +52,6 @@ impl App {
             self.diff_scroll = self.diff_scroll.saturating_sub(2);
         }
         Ok(false)
-    }
-
-    fn apply_action(&mut self, action: Action) -> Result<bool> {
-        match action {
-            Action::Quit => Ok(true),
-            Action::Refresh => self.refresh().map(|_| false),
-            Action::Stage => self.stage_selected().map(|_| false),
-            Action::Unstage => self.unstage_selected().map(|_| false),
-            Action::Discard => self.discard_selected().map(|_| false),
-            Action::Commit => {
-                self.open_commit_input();
-                Ok(false)
-            }
-        }
     }
 
     fn select_next(&mut self) -> Result<bool> {
