@@ -1,5 +1,5 @@
-mod input;
 mod actions;
+mod input;
 mod view;
 
 use std::path::PathBuf;
@@ -33,6 +33,7 @@ pub struct App {
     pub mode: Mode,
     pub commit_message: String,
     pub sidebar_rect: Rect,
+    pub files_rect: Rect,
     repo: GitRepo,
     highlighter: Highlighter,
 }
@@ -50,6 +51,7 @@ impl App {
             mode: Mode::Normal,
             commit_message: String::new(),
             sidebar_rect: Rect::default(),
+            files_rect: Rect::default(),
             repo,
             highlighter: Highlighter::new(),
         };

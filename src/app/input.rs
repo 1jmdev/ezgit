@@ -34,9 +34,9 @@ impl App {
 
     fn handle_mouse(&mut self, kind: MouseEventKind, x: u16, y: u16) -> Result<bool> {
         if matches!(kind, MouseEventKind::Down(_)) {
-            if x > self.sidebar_rect.x && x < self.sidebar_rect.x + self.sidebar_rect.width {
-                if y > self.sidebar_rect.y && y < self.sidebar_rect.y + self.sidebar_rect.height {
-                    let idx = y.saturating_sub(self.sidebar_rect.y + 2) as usize;
+            if x > self.files_rect.x && x < self.files_rect.x + self.files_rect.width {
+                if y > self.files_rect.y && y < self.files_rect.y + self.files_rect.height {
+                    let idx = y.saturating_sub(self.files_rect.y + 1) as usize;
                     if idx < self.files.len() {
                         self.selected = idx;
                         self.load_diff()?;
