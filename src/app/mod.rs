@@ -20,7 +20,15 @@ pub enum Action {
     Refresh,
     Stage,
     Unstage,
+    Discard,
+    Commit,
     Quit,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Normal,
+    CommitInput,
 }
 
 pub struct App {
@@ -30,6 +38,8 @@ pub struct App {
     pub left_diff: Vec<Line<'static>>,
     pub right_diff: Vec<Line<'static>>,
     pub diff_scroll: usize,
+    pub mode: Mode,
+    pub commit_message: String,
     pub status_rect: Rect,
     pub toolbar_hits: Vec<(Action, Rect)>,
     repo: GitRepo,
@@ -46,6 +56,8 @@ impl App {
             left_diff: Vec::new(),
             right_diff: Vec::new(),
             diff_scroll: 0,
+            mode: Mode::Normal,
+            commit_message: String::new(),
             status_rect: Rect::default(),
             toolbar_hits: Vec::new(),
             repo,
@@ -97,6 +109,32 @@ impl App {
             self.refresh()?;
         }
         Ok(())
+    }
+
+    pub fn discard_selected(&mut self) -> Result<()> {
+        if let Some(file) = self.files.get(self.selected) {
+            self.repo.discard(&file.path)?;
+            self.refresh()?;
+        }
+        Ok(())
+    }
+
+    pub fn open_commit_input(&mut self) {
+        self.mode = Mode::CommitInput;
+        if self.commit_message.is_empty() {
+            self.commit_message = "feat: ".to_string();
+        }
+    }
+
+    pub fn commit_staged(&mut self) -> Result<()> {
+        let msg = self.commit_message.trim();
+        if msg.is_empty() {
+            return Ok(());
+        }
+        self.repo.commit_all_staged(msg)?;
+        self.mode = Mode::Normal;
+        self.commit_message.clear();
+        self.refresh()
     }
 
     fn load_diff(&mut self) -> Result<()> {

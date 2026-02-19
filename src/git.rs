@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use git2::{DiffFormat, DiffOptions, Repository, Status, StatusOptions};
+use git2::{DiffFormat, DiffOptions, ObjectType, Repository, Signature, Status, StatusOptions};
 
 #[derive(Clone, Debug)]
 pub struct ChangedFile {
@@ -82,9 +82,17 @@ impl GitRepo {
         opts.pathspec(path).context_lines(3);
 
         let mut lines = Vec::new();
+        let head_tree = self
+            .repo
+            .head()
+            .ok()
+            .and_then(|h| h.peel(ObjectType::Commit).ok())
+            .and_then(|obj| obj.into_commit().ok())
+            .and_then(|commit| commit.tree().ok());
+
         let diff = self
             .repo
-            .diff_index_to_workdir(None, Some(&mut opts))
+            .diff_tree_to_workdir_with_index(head_tree.as_ref(), Some(&mut opts))
             .context("Failed generating diff")?;
 
         diff.print(DiffFormat::Patch, |_delta, _hunk, line| {
@@ -105,6 +113,41 @@ impl GitRepo {
         })?;
 
         Ok(lines)
+    }
+
+    pub fn discard(&self, path: &str) -> Result<()> {
+        let mut checkout = git2::build::CheckoutBuilder::new();
+        checkout.force().path(path);
+        self.repo.checkout_head(Some(&mut checkout))?;
+        Ok(())
+    }
+
+    pub fn commit_all_staged(&self, message: &str) -> Result<()> {
+        let mut index = self.repo.index()?;
+        let tree_id = index.write_tree()?;
+        let tree = self.repo.find_tree(tree_id)?;
+
+        let sig = self
+            .repo
+            .signature()
+            .or_else(|_| Signature::now("ezgit", "ezgit@local"))?;
+
+        let parent = self
+            .repo
+            .head()
+            .ok()
+            .and_then(|h| h.target())
+            .and_then(|oid| self.repo.find_commit(oid).ok());
+
+        if let Some(parent) = parent {
+            self.repo
+                .commit(Some("HEAD"), &sig, &sig, message, &tree, &[&parent])?;
+        } else {
+            self.repo
+                .commit(Some("HEAD"), &sig, &sig, message, &tree, &[])?;
+        }
+
+        Ok(())
     }
 }
 

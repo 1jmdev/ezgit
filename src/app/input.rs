@@ -1,10 +1,14 @@
 use anyhow::Result;
 use crossterm::event::{Event, KeyCode, MouseEventKind};
 
-use super::{Action, App};
+use super::{Action, App, Mode};
 
 impl App {
     pub(super) fn handle_event(&mut self, ev: Event) -> Result<bool> {
+        if self.mode == Mode::CommitInput {
+            return self.handle_commit_input(ev);
+        }
+
         match ev {
             Event::Key(k) if matches!(k.code, KeyCode::Char('q')) => Ok(true),
             Event::Key(k) if matches!(k.code, KeyCode::Char('r')) => self.refresh().map(|_| false),
@@ -13,6 +17,13 @@ impl App {
             }
             Event::Key(k) if matches!(k.code, KeyCode::Char('u')) => {
                 self.unstage_selected().map(|_| false)
+            }
+            Event::Key(k) if matches!(k.code, KeyCode::Char('d')) => {
+                self.discard_selected().map(|_| false)
+            }
+            Event::Key(k) if matches!(k.code, KeyCode::Char('c')) => {
+                self.open_commit_input();
+                Ok(false)
             }
             Event::Key(k) if matches!(k.code, KeyCode::Down) => self.select_next(),
             Event::Key(k) if matches!(k.code, KeyCode::Up) => self.select_prev(),
@@ -54,6 +65,11 @@ impl App {
             Action::Refresh => self.refresh().map(|_| false),
             Action::Stage => self.stage_selected().map(|_| false),
             Action::Unstage => self.unstage_selected().map(|_| false),
+            Action::Discard => self.discard_selected().map(|_| false),
+            Action::Commit => {
+                self.open_commit_input();
+                Ok(false)
+            }
         }
     }
 
@@ -71,5 +87,28 @@ impl App {
             self.load_diff()?;
         }
         Ok(false)
+    }
+
+    fn handle_commit_input(&mut self, ev: Event) -> Result<bool> {
+        match ev {
+            Event::Key(k) if matches!(k.code, KeyCode::Esc) => {
+                self.mode = Mode::Normal;
+                Ok(false)
+            }
+            Event::Key(k) if matches!(k.code, KeyCode::Enter) => {
+                self.commit_staged().map(|_| false)
+            }
+            Event::Key(k) if matches!(k.code, KeyCode::Backspace) => {
+                self.commit_message.pop();
+                Ok(false)
+            }
+            Event::Key(k) => {
+                if let KeyCode::Char(ch) = k.code {
+                    self.commit_message.push(ch);
+                }
+                Ok(false)
+            }
+            _ => Ok(false),
+        }
     }
 }
